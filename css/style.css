@@ -1,0 +1,203 @@
+body { margin: 0; font-family: sans-serif; }
+#map { height: 100vh; width: 100%; }
+#topRightPanel {
+	position: absolute;
+	top: 10px;
+	right: 10px;
+	z-index: 1000;
+	display: flex;
+	gap: 10px; /* 按鈕間距 */
+}
+#topRightPanel button {
+	background: white;
+	border: 1px solid #ccc;
+	padding: 6px 10px;
+	cursor: pointer;
+}
+#settingsPanel {
+    position: absolute; top: 40px; right: 10px;
+    z-index: 1000; background: white; border: 1px solid #ccc;
+    padding: 10px; display: none;
+}
+/*#coordToggleBtn {
+	position: absolute;
+	top: 50px;  // 視你想要距離多少自行調整 
+	right: 10px;
+	z-index: 1000;
+	background: white;
+	border: 1px solid #ccc;
+	padding: 6px 10px;
+	cursor: pointer;
+}
+*/
+.panelContent {
+    display: none;
+}
+
+
+/** 災害圖層面板 **/
+/* 面板 */
+  #sidePanel {
+    position: fixed;
+    top: 50%;
+    right: -300px; /* 完全隱藏面板 */
+    transform: translateY(-50%);
+    width: 300px;
+    height: 400px;
+    background-color: #222;
+    color: white;
+    box-shadow: -2px 0 8px rgba(0,0,0,0.5);
+    transition: right 0.3s ease;
+    padding: 20px;
+    box-sizing: border-box;
+    overflow-y: auto;
+    z-index: 1000;
+  }
+
+  #sidePanel.open {
+    right: 0; /* 展開面板 */
+  }
+
+/* 拉把 */
+  #sidePanelHandle {
+    position: fixed;
+    top: 50%;
+    right: 0; /* 永遠在右側 */
+    transform: translate(0%, -50%);
+    width: 30px;
+    height: 60px;
+    background-color: #444;
+    border-radius: 6px 0 0 6px;
+    box-shadow: -1px 0 3px rgba(0,0,0,0.3);
+    color: white;
+    font-size: 28px;
+    line-height: 60px;
+    text-align: center;
+    cursor: pointer;
+    user-select: none;
+    z-index: 1100;
+    transition: right 0.3s ease, transform 0.3s ease;
+  }
+
+/* 面板展開時拉把往左靠在面板右側 */
+  #sidePanel.open + #sidePanelHandle {
+    right: 300px;
+    transform: translate(0, -50%);
+  }
+
+/* 面板標題 */
+  #sidePanel h2 {
+    margin-top: 0;
+    margin-bottom: 20px;
+  }
+
+/* 面板列表 */
+  #sidePanel ul {
+    padding-left: 0;
+    list-style: none;
+    margin: 0;
+  }
+
+  #sidePanel li {
+    margin-bottom: 15px;
+  }
+
+  #sidePanel button {
+    width: 100%;
+    padding: 10px;
+    font-size: 16px;
+    background-color: #444;
+    border: none;
+    color: white;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+  }
+
+  #sidePanel button:hover {
+    background-color: #666;
+  }
+  
+/* 潛勢面板 */
+ul.disaster-list {
+    list-style: none;
+    padding-left: 0;
+    margin: 0;
+  }
+
+ul.disaster-list > li {
+    border-bottom: 1px solid #ffffff;
+    padding: 6px 0;
+  }
+
+.disaster-header {
+    cursor: pointer;
+    user-select: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 600;
+    font-size: 15px;
+    color: #ffffff;
+  }
+
+.toggle-btn {
+    font-weight: bold;
+    font-size: 20px;
+    line-height: 1;
+    transition: transform 0.3s ease;
+  }
+
+.sub-panel {
+    padding-left: 12px;
+    margin-top: 6px;
+    display: none;
+    font-weight: normal;
+    font-size: 14px;
+    color: #ffffff;
+  }
+
+.sub-panel.show {
+    display: block;
+  }
+
+.sub-panel label {
+    display: block;
+    margin-bottom: 6px;
+    cursor: pointer;
+  }
+  
+/* 收容所圖標 */
+.emoji-icon { font-size:24px; text-align:center; line-height:24px; }
+
+
+
+/** Cesium + Leaflet **/
+#map, #map3d {
+    position: absolute;
+    inset: 0;
+	top: 0; left: 0; right: 0; bottom: 0;
+}
+#map3d { display: none; }
+
+/* 置頂、居中偏左的控制列 */
+.toolbar {
+    position: fixed;
+    top: 14px;
+    left: 45%; /* 中間偏左 */
+    transform: translateX(-50%);
+    z-index: 10000;
+    display: flex;
+    gap: 8px;
+    background: rgba(15, 18, 32, 0.6);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 16px;
+    padding: 6px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+}
+
+.toolbar button.active {
+  background: #007bff;
+  color: #fff;
+}

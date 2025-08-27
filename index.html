@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>GIS圖台應用</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <link rel="stylesheet" href="./css/style.css"/>
+  <!-- CesiumJS -->
+  <link rel="stylesheet" href="https://unpkg.com/cesium/Build/Cesium/Widgets/widgets.css" />
+  <script src="https://unpkg.com/cesium/Build/Cesium/Cesium.js"></script>
+</head>
+<body>
+  <div id="map3d"></div>
+  <div class="toolbar">
+    <button id="btn2d" class="active">2D</button>
+    <button id="btn3d">3D</button>
+  </div>
+  <!--<input type="file" id="fileInput" accept=".json,.geojson" />-->
+  <div id="topRightPanel">
+    <button id="searchBtn">地址搜尋 🔍</button>
+    <button id="settingsBtn">地圖設定 ⚙</button>
+	<button id="coordToggleBtn">📍 啟用座標查詢</button>
+  </div>
+  <div id="settingsPanel">
+	<div id="searchContent" class="panelContent" style="display: none;">
+	    <button id="searchAddressBtn">地址搜尋 🔍</button>
+		<button id="searchLandmarkBtn">地標搜尋 🎯</button>
+	    <div id="searchAddressContent" class="panelContent" style="display: none;">
+	      <select id="citySelect"><option value="">請先選縣市</option></select><br />
+	      <select id="townSelect"><option value="">請選擇鄉鎮</option></select><br />
+	      <select id="villageSelect"><option value="">請選擇村里</option></select><br />
+	      <input type="text" id="detailAddress" placeholder="請輸入地址（例：中正路100號）" /><br />
+	      <button id="searchAddrBtn">搜尋地址</button>
+	    </div>
+	    <div id="searchLandmarkContent" class="panelContent" style="display: none;">
+		  <select id="coordType">
+		    <option value="wgs84">WGS84 (經緯度)</option>
+		    <option value="twd97">TWD97 (X, Y)</option>
+		  </select><br />
+		  <input type="text" id="coordX" placeholder="輸入經度 / X" /><br />
+		  <input type="text" id="coordY" placeholder="輸入緯度 / Y" /><br />
+		  <button id="searchLandBtn">搜尋</button>  
+	    </div>
+	</div>
+	<div id="settingsContent" class="panelContent">  
+		<label>🌐 地理資訊</label><br>
+		<label><input type="checkbox" id="toggleCounties">顯示縣市圖層</label>
+		<br>
+		<label><input type="checkbox" id="toggleVillage">顯示縣市政府圖層</label>
+		<br>
+		<label><input type="checkbox" id="SafeHouse">避難收容處所</label>
+		<br><br>
+		<label>🗺 地圖樣式 </label><br>
+		<select id="basemapSelect">
+			<option value="osm">街道圖</option>
+			<option value="satellite">衛星圖</option>
+			<option value="terrain">地形圖</option>
+			<option value="tmap">台灣通用電子地圖 WMS</option>
+		</select>
+	</div>
+  </div>
+  <div id="sidePanel">
+    <h2>潛勢選擇</h2>
+	<ul class="disaster-list">
+	  <li>
+	    <div class="disaster-header" onclick="toggleSubPanel(this)">
+	      颱風 <span class="toggle-btn">+</span>
+	    </div>
+	    <div class="sub-panel">
+	      <label><input type="checkbox" onchange="toggleLayer('typhoonPath')" /> 颱風路徑</label>
+	      <label><input type="checkbox" onchange="toggleLayer('typhoonProbability')" /> 侵襲機率</label>
+	    </div>
+	  </li>
+	  <li>
+	    <div class="disaster-header" onclick="toggleSubPanel(this)">
+	      土石流 <span class="toggle-btn">+</span>
+	    </div>
+	    <div class="sub-panel">
+	      <label><input type="checkbox" onchange="toggleLayer('debrisHighRisk')" /> 高風險區</label>
+	      <label><input type="checkbox" onchange="toggleLayer('debrisMidRisk')" /> 中風險區</label>
+	    </div>
+	  </li>
+	  <li>
+	    <div class="disaster-header" onclick="toggleSubPanel(this)">
+	      地震 <span class="toggle-btn">+</span>
+	    </div>
+	    <div class="sub-panel">
+	      <label><input type="checkbox" onchange="toggleLayer('landslide')" /> 山崩潛勢區</label>
+	    </div>
+	  </li>
+	</ul>
+  </div>
+  <div id="sidePanelHandle">›</div>
+  <div id="map"></div>
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/topojson-client@3"></script>
+  <script src="https://unpkg.com/shpjs@latest/dist/shp.min.js"></script>
+  <script src="./js/app.js"></script>
+  <script src="./js/CoordBtn.js"></script>
+  <script src="js/DisaterBtn.js"></script>
+  <script src="js/Cesium_3D/2D_3D.js"></script>
+</body>
+</html>
+
+<!--
+(土石流)
+土石流潛勢溪流
+土石流潛勢溪流影響範圍
+大規模崩塌災害潛勢地區
+順向坡
+岩體滑動
+岩屑崩滑
+落石
+歷史坡地災害位置
+雨量站
+聚落
+重點監控路段
+重點監控橋梁
+-->

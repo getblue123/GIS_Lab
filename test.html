@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <title>Leaflet 收容所表情圖標</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+  <style>
+    #map { width: 100%; height: 100vh; }
+    .emoji-icon {
+      font-size: 24px;   /* 圖示大小 */
+      line-height: 24px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/shpjs@latest/dist/shp.min.js"></script>
+
+  <script>
+    // 建立地圖
+    const map = L.map('map').setView([23.5, 121], 7);
+
+    // OSM 底圖
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    // 自訂 Emoji 圖標 (⛺ 帳篷)
+    const shelterIcon = L.divIcon({
+      className: "emoji-icon",
+      html: "⛺",      // 你可以換成 🏠 🏥 🛖 之類的
+      iconSize: [24, 24],
+      iconAnchor: [12, 12]
+    });
+
+    // 載入 shapefile
+    shp("data/shapefile.zip").then(function(geojson){
+      const layer = L.geoJSON(geojson, {
+        pointToLayer: function (feature, latlng) {
+          // 用 Emoji 當 marker
+          return L.marker(latlng, { icon: shelterIcon });
+        }
+      }).addTo(map);
+
+      map.fitBounds(layer.getBounds());
+    }).catch(err => {
+      console.error("載入 Shapefile 失敗:", err);
+    });
+  </script>
+</body>
+</html>

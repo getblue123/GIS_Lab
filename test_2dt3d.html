@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Leaflet + Cesium 2D/3D 切換示例</title>
+  <!-- Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- CesiumJS -->
+  <link rel="stylesheet" href="https://unpkg.com/cesium/Build/Cesium/Widgets/widgets.css" />
+  <script src="https://unpkg.com/cesium/Build/Cesium/Cesium.js"></script>
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      background: #0b1020;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "Heiti TC", Arial, sans-serif;
+    }
+    #map2d, #map3d {
+      position: absolute;
+      inset: 0;
+    }
+    #map3d { display: none; }
+
+    /* 置頂、居中偏左的控制列 */
+    .toolbar {
+      position: fixed;
+      top: 14px;
+      left: 45%; /* 中間偏左 */
+      transform: translateX(-50%);
+      z-index: 10000;
+      display: flex;
+      gap: 8px;
+      background: rgba(15, 18, 32, 0.6);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 16px;
+      padding: 6px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+    }
+    .toolbar button {
+      appearance: none;
+      border: 0;
+      padding: 8px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      background: rgba(255,255,255,0.08);
+      color: #e8ecff;
+      transition: transform .06s ease, background .2s ease, color .2s ease;
+    }
+    .toolbar button:hover { transform: translateY(-1px); }
+    .toolbar button.active {
+      background: #5b8cff;
+      color: #fff;
+      box-shadow: 0 6px 14px rgba(91,140,255,0.45);
+    }
+
+    /* Leaflet 預設控件與 toolbar 的 z-index 協調 */
+    .leaflet-control-container { z-index: 9000; }
+
+    /* 角落浮動資訊 */
+    .corner-info {
+      position: fixed; bottom: 10px; left: 10px; z-index: 10000;
+      padding: 6px 10px; border-radius: 10px;
+      background: rgba(0,0,0,0.45); color: #e8ecff; font-size: 12px;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+  </style>
+</head>
+<body>
+  <div id="map2d" aria-label="Leaflet map"></div>
+  <div id="map3d" aria-label="Cesium 3D globe"></div>
+
+  <div class="toolbar" role="toolbar" aria-label="2D/3D 切換">
+    <button id="btn2d" class="active" title="切換至 2D 地圖">2D</button>
+    <button id="btn3d" title="切換至 3D 球體">3D</button>
+  </div>
+
+  <div class="corner-info" id="status">Ready</div>
+
+  <script>
+    // ======= 基本參數 =======
+    const TAIPEI = { lat: 25.0330, lng: 121.5654, zoom: 13 };
+    const cesiumToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiIxZjk5NDUwYy1iODBiLTRjZWEtYWVlNC1iNDRlMjZhYjM4ZGQiLCJpZCI6MzMyODk3LCJpYXQiOjE3NTU1MDM5Nzh9.GnVLGaiDv4WoVLY7Y14TMcQGBTJttyK3up1LOvYCzlQ';
+
+    // ======= 2D：Leaflet 初始化 =======
+    const map2d = L.map('map2d', {
+      center: [TAIPEI.lat, TAIPEI.lng],
+      zoom: TAIPEI.zoom,
+      zoomControl: true,
+      attributionControl: true
+    });
+
+    // OSM 標準圖磚
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 20,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 貢獻者'
+    }).addTo(map2d);
+
+    // 小標記方便辨識中心點
+    const centerMarker = L.circleMarker([TAIPEI.lat, TAIPEI.lng], {
+      radius: 4, weight: 1, color: '#5b8cff', fillColor: '#5b8cff', fillOpacity: 0.9
+    }).addTo(map2d).bindTooltip('中心點', {permanent:false});
+
+    // ======= 3D：Cesium 初始化 =======
+    Cesium.Ion.defaultAccessToken = cesiumToken;
+
+    const viewer = new Cesium.Viewer('map3d', {
+      animation: false,
+      timeline: false,
+      geocoder: false,
+      homeButton: false,
+      sceneModePicker: false,
+      baseLayerPicker: true,
+      navigationHelpButton: false,
+      infoBox: false,
+      selectionIndicator: false,
+      shouldAnimate: false,
+      scene3DOnly: true
+    });
+
+    // 啟用全球地形（若無需地形可註解以下）
+    Cesium.createWorldTerrainAsync().then(tp => {
+      viewer.terrainProvider = tp;
+    }).catch(()=>{});
+
+    // 初始飛到台北
+    viewer.camera.setView({
+      destination: Cesium.Cartesian3.fromDegrees(TAIPEI.lng, TAIPEI.lat, zoomToHeight(TAIPEI.zoom, TAIPEI.lat)),
+      orientation: { heading: 0, pitch: -Cesium.Math.PI_OVER_TWO * 0.98, roll: 0 }
+    });
+
+    // ======= 2D/3D 切換 =======
+    const btn2d = document.getElementById('btn2d');
+    const btn3d = document.getElementById('btn3d');
+    const status = document.getElementById('status');
+    const el2d = document.getElementById('map2d');
+    const el3d = document.getElementById('map3d');
+
+    btn2d.addEventListener('click', () => switchTo2D());
+    btn3d.addEventListener('click', () => switchTo3D());
+
+    function switchTo3D() {
+      // 從 Leaflet 同步到 Cesium
+      const c = map2d.getCenter();
+      const z = map2d.getZoom();
+      const h = zoomToHeight(z, c.lat);
+      el2d.style.display = 'none';
+      el3d.style.display = 'block';
+      btn2d.classList.remove('active');
+      btn3d.classList.add('active');
+      viewer.resize();
+      viewer.camera.flyTo({
+        destination: Cesium.Cartesian3.fromDegrees(c.lng, c.lat, h),
+        orientation: { heading: viewer.camera.heading, pitch: -Cesium.Math.PI_OVER_TWO * 0.98, roll: 0 },
+        duration: 0.8
+      });
+      setStatus(`3D @ (${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}), zoom≈${z}`);
+    }
+
+    function switchTo2D() {
+      // 從 Cesium 同步到 Leaflet
+      const carto = Cesium.Cartographic.fromCartesian(viewer.camera.positionWC);
+      const lat = Cesium.Math.toDegrees(carto.latitude);
+      const lng = Cesium.Math.toDegrees(carto.longitude);
+      const height = carto.height;
+      const z = heightToZoom(height, lat);
+      el3d.style.display = 'none';
+      el2d.style.display = 'block';
+      btn3d.classList.remove('active');
+      btn2d.classList.add('active');
+      map2d.invalidateSize();
+      map2d.setView([lat, lng], z);
+      centerMarker.setLatLng([lat, lng]);
+      setStatus(`2D @ (${lat.toFixed(5)}, ${lng.toFixed(5)}), zoom=${z}`);
+    }
+
+    // 視窗縮放時正確調整
+    window.addEventListener('resize', () => {
+      map2d.invalidateSize();
+      viewer.resize();
+    });
+
+    // 略估：Leaflet zoom ↔ Cesium camera height 轉換
+    // 依緯度粗略補正（因 WebMercator 在赤道解析度最大）
+    function zoomToHeight(zoom, lat) {
+      const latFactor = Math.cos(lat * Math.PI / 180);
+      const base = 20000000; // 粗略地球尺度（公尺）
+      return (base * (1/Math.pow(2, zoom))) / Math.max(0.25, latFactor);
+    }
+    function heightToZoom(height, lat) {
+      const latFactor = Math.cos(lat * Math.PI / 180);
+      const base = 20000000;
+      const z = Math.log2(base / (height * Math.max(0.25, latFactor)));
+      return Math.max(2, Math.min(20, Math.round(z)));
+    }
+
+    function setStatus(msg){ status.textContent = msg; }
+
+    // 額外示例：點擊 2D 地圖，更新 3D 目標位置（方便測試）
+    map2d.on('click', (e) => {
+      centerMarker.setLatLng(e.latlng);
+      setStatus(`2D click → 3D 準備移動 (${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)})`);
+      if (el3d.style.display === 'block') {
+        viewer.camera.flyTo({
+          destination: Cesium.Cartesian3.fromDegrees(e.latlng.lng, e.latlng.lat, zoomToHeight(map2d.getZoom(), e.latlng.lat)),
+          orientation: { heading: viewer.camera.heading, pitch: -Cesium.Math.PI_OVER_TWO * 0.98, roll: 0 },
+          duration: 0.6
+        });
+      }
+    });
+  </script>
+</body>
+</html>
